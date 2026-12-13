@@ -1,0 +1,8 @@
+.DS_Store
+.venv/
+logs/
+target/
+dbt_packages/
+.user.yml
+nova.duckdb
+__pycache__/
