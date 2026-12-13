@@ -5,7 +5,6 @@ with source as (
 cleaned as (
     select
         cast("Customer ID" as integer) as customer_id,
-        cast("Customer Name" as string) as customer_name,
         cast("Customer Age" as integer) as customer_age,
         cast("Gender" as string) as gender,
         cast("Purchase Date" as date) as purchase_date,

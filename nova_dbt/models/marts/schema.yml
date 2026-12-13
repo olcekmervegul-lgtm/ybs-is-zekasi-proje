@@ -44,3 +44,57 @@ models:
         description: "1 = terk etti, 0 = aktif"
         tests:
           - not_null
+  - name: fct_customer_summary
+    description: "Müşteri başına sipariş sayısı, toplam harcama ve ortalama sepet."
+    columns:
+      - name: customer_id
+        description: "Müşterinin benzersiz numarası"
+        tests:
+          - unique
+          - not_null
+      - name: total_orders
+        description: "Müşterinin toplam sipariş sayısı"
+        tests:
+          - not_null
+
+  - name: ml_customer_features
+    description: "Segmentasyon modeli için müşteri düzeyinde özellik tablosu. Her satır bir müşteri. İsim ve cinsiyet bilerek yer almaz."
+    columns:
+      - name: customer_id
+        description: "Müşterinin benzersiz numarası"
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_id
+      - name: customer_age
+        description: "Müşterinin yaşı"
+      - name: recency_days
+        description: "Son alışverişten veri setinin son gününe kadar geçen gün"
+        tests:
+          - not_null
+      - name: frequency
+        description: "Toplam alışveriş sayısı"
+        tests:
+          - not_null
+      - name: monetary
+        description: "Toplam harcama tutarı"
+        tests:
+          - not_null
+      - name: avg_basket
+        description: "Alışveriş başına ortalama harcama (monetary / frequency)"
+        tests:
+          - not_null
+      - name: return_rate
+        description: "İade edilen alışverişlerin oranı (0 ile 1 arası)"
+        tests:
+          - not_null
+      - name: share_books
+        description: "Alışverişlerin Books kategorisindeki payı (0-1)"
+      - name: share_clothing
+        description: "Alışverişlerin Clothing kategorisindeki payı (0-1)"
+      - name: share_electronics
+        description: "Alışverişlerin Electronics kategorisindeki payı (0-1)"
+      - name: share_home
+        description: "Alışverişlerin Home kategorisindeki payı (0-1)"
