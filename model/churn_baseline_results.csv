@@ -1,0 +1,4 @@
+model,accuracy,f1,roc_auc
+Dummy (hep 0 der),0.8,0.0,0.5
+Logistic Regression,0.506,0.283,0.502
+Random Forest,0.713,0.176,0.501
