@@ -1,0 +1,4 @@
+algoritma,silhouette (↑),davies_bouldin (↓),calinski_harabasz (↑)
+K-Means,0.334,0.946,8451
+Gaussian Mixture,0.122,1.752,3417
+Agglomerative,0.279,1.035,6979
