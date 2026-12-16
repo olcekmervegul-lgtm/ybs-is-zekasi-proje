@@ -37,7 +37,7 @@ Hiçbir şey öğrenmeyen Dummy model bile %80 doğruluk alıyor. Gerçek modell
 
 | | |
 |---|---|
-| **Kaynak** | Kaggle e-ticaret müşteri veri seti (250.000 alışveriş, Ocak 2020 – 15 Eylül 2023) |
+| **Kaynak** | [E-commerce Customer Data For Behavior Analysis](https://www.kaggle.com/datasets/shriyashjagtap/e-commerce-customer-for-behavior-analysis) (Kaggle). 250.000 alışveriş, Ocak 2020 – 15 Eylül 2023. Kaynağa göre Python Faker kütüphanesiyle üretilmiş sentetik veridir |
 | **Dış kaynak** | FRED T10YIE günlük enflasyon beklentisi. Segmentasyon modelinde kullanılmadı, Bölüm 1 analizinde kullanıldı. |
 | **Model tablosu** | dbt mart tablosu `ml_customer_features` (her satır bir müşteri, 49.673 müşteri) |
 | **Veri hattı** | Ham CSV → DuckDB → dbt staging → dbt marts → `ml_customer_features` (dbt testleriyle doğrulanmış) |
@@ -75,11 +75,11 @@ Ortalama sepet, iade oranı ve kategori payları da denendi. Bu özellikler segm
 |---|---|
 | 2 | 0,381 |
 | 3 | 0,376 |
-| **4** | **0,330** |
-| 5 | 0,339 |
-| 6 | 0,313 |
-| 7 | 0,304 |
-| 8 | 0,279 |
+| **4** | **0,334** |
+| 5 | 0,338 |
+| 6 | 0,311 |
+| 7 | 0,301 |
+| 8 | 0,281 |
 
 **Seçim: k = 4.** k = 2 ve k = 3'te silhouette biraz daha yüksek, ancak 2–3 segment pazarlama için fazla kaba kalıyor. k = 4'te silhouette makul düzeyde, elbow eğrisi bu bölgede yatıklaşıyor ve her segment farklı bir aksiyona karşılık geliyor.
 
@@ -89,11 +89,11 @@ Ortalama sepet, iade oranı ve kategori payları da denendi. Bu özellikler segm
 
 | Algoritma | Silhouette (↑) | Davies-Bouldin (↓) | Calinski-Harabasz (↑) |
 |---|---|---|---|
-| **K-Means** | **0,330** | 0,951 | **8.340** |
-| Gaussian Mixture | 0,123 | 1,755 | 3.418 |
-| Agglomerative | 0,257 | **0,904** | 6.482 |
+| **K-Means** | **0,334** | **0,946** | **8.451** |
+| Gaussian Mixture | 0,122 | 1,752 | 3.417 |
+| Agglomerative | 0,279 | 1,035 | 6.979 |
 
-**K-Means seçildi.** Silhouette ve Calinski-Harabasz ölçütlerinde en iyi sonucu verdi, Davies-Bouldin'de Agglomerative'e çok yakın kaldı. Ayrıca iki pratik üstünlüğü var:
+**K-Means seçildi.** Üç ölçütün üçünde de en iyi sonucu verdi. Agglomerative ikinci, Gaussian Mixture açık ara son sırada. Ayrıca K-Means'in iki pratik üstünlüğü var:
 - Tüm veride hızlı çalışıyor. Agglomerative'in bellek ihtiyacı çok yüksek olduğu için yalnızca örneklemde çalıştırılabildi.
 - Yeni bir müşteriyi `predict` ile anında bir segmente atayabiliyor. Bu, canlı uygulama için gerekli.
 
@@ -101,20 +101,21 @@ Ortalama sepet, iade oranı ve kategori payları da denendi. Bu özellikler segm
 
 | Segment | Müşteri | Pay | Ort. recency (gün) | Ort. alışveriş | Ort. harcama | Önerilen aksiyon |
 |---|---|---|---|---|---|---|
-| Sadık Yüksek Harcayanlar | 8.230 | %16,6 | 136 | 8,5 | 24.581 | Sadakat programı: VIP avantajları, erken erişim, ücretsiz kargo |
-| Düzenli Orta Segment | 18.648 | %37,5 | 183 | 5,7 | 15.697 | Çapraz satış: farklı kategorilerden kişiselleştirilmiş öneriler |
-| Düşük Harcamalı Müşteriler | 15.127 | %30,5 | 193 | 3,4 | 8.352 | Sepet büyütme: tamamlayıcı ürünler, tutar üzeri kampanyalar |
-| Uzun Süredir Pasif | 7.668 | %15,4 | 719 | 2,9 | 7.823 | Geri kazanım: kişiye özel kupon, "sizi özledik" e-postası |
+| Sadık Yüksek Harcayanlar | 8.291 | %16,7 | 136 | 8,5 | 24.547 | Sadakat programı: VIP avantajları, erken erişim, ücretsiz kargo |
+| Düzenli Orta Segment | 18.689 | %37,6 | 183 | 5,7 | 15.663 | Çapraz satış: farklı kategorilerden kişiselleştirilmiş öneriler |
+| Düşük Harcamalı Müşteriler | 15.027 | %30,3 | 193 | 3,3 | 8.327 | Sepet büyütme: tamamlayıcı ürünler, tutar üzeri kampanyalar |
+| Uzun Süredir Pasif | 7.666 | %15,4 | 719 | 2,9 | 7.823 | Geri kazanım: kişiye özel kupon, "sizi özledik" e-postası |
 
 ![Segmentler](model/figures/segmentler.png)
 
 ## 6. Sınırlılıklar
 
 - **Orta düzey ayrışma.** Silhouette skoru yaklaşık 0,33. Segmentler arasında keskin sınırlar yok, sınıra yakın müşteriler komşu segmente de atanabilirdi.
-- **Sentetik veri olasılığı.** Churn etiketinin hiçbir davranışla ilişkili olmaması, verinin büyük olasılıkla sentetik olduğunu gösteriyor. Segmentlerin gerçek müşteri davranışını ne kadar yansıttığı gerçek veriyle doğrulanmalı.
+- **Sentetik veri.** Veri seti, kaynağına göre Faker kütüphanesiyle üretilmiş sentetiktir. Churn etiketinin hiçbir davranışla ilişkili olmaması da bununla uyumlu. Segmentlerin gerçek müşteri davranışını ne kadar yansıttığı gerçek veriyle doğrulanmalı.
 - **Zamana bağlılık.** Recency, veri setinin son gününe (15 Eylül 2023) göre hesaplandı. Model bugün kullanılacaksa recency güncel tarihe göre yeniden hesaplanmalı ve model yeniden eğitilmeli.
 - **Sınırlı özellik seti.** Model yalnızca üç RFM özelliği kullanıyor. Ürün tercihleri, kanal veya kampanya tepkisi gibi bilgiler segmentleri zenginleştirebilir.
 - **Örneklem üzerinde ölçüm.** Silhouette ve karşılaştırma metrikleri hesaplama süresi nedeniyle 10.000 müşterilik rastgele bir örneklemde hesaplandı.
+- **Platforma bağlı küçük farklar.** K-Means farklı işlemcilerde (ör. Apple M2 ve Intel) çalıştırıldığında segment büyüklükleri birkaç on müşteri farklı çıkabilir. Bu karttaki sayılar repodaki `model/` çıktılarıyla aynıdır.
 - **Nedensellik yok.** Önerilen aksiyonların etkisi test edilmedi. Uygulamaya almadan önce A/B testiyle ölçülmesi gerekir.
 
 ## 7. Etik ve KVKK

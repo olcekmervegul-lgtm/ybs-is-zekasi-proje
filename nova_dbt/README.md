@@ -4,7 +4,7 @@ E-ticaret müşteri alışveriş verisini temizleyen, FRED enflasyon beklentisi 
 
 Bu klasör projenin dbt kısmıdır. Ham CSV dosyaları DuckDB'ye yüklenir (`raw_` tabloları), dbt ile temizlenir (`stg_` modelleri) ve analize hazır tablolara dönüştürülür (`fct_` ve `dim_` modelleri).
 
-Akış: `raw_ecom_churn` + `raw_inflation` → staging (`stg_`) → marts (`fct_` / `dim_`) → dashboard
+Akış: `raw_ecom_churn` + `raw_inflation` → staging (`stg_`) → marts (`fct_` / `dim_` / `ml_`) → dashboard ve segmentasyon modeli. Modelin çıktısı (`customer_segments`) seed olarak dbt'ye geri döner ve segment özet tablolarını besler.
 
 
 ```mermaid
@@ -16,8 +16,19 @@ flowchart LR
     E --> F
     F --> G[dim_customers]
     C --> H[fct_customer_summary]
+    G --> M[ml_customer_features]
+    F --> M
+    M --> N{{Segmentasyon modeli<br/>model/segmentation.ipynb}}
+    N --> S[(customer_segments<br/>seed)]
+    S --> T[fct_segment_summary]
+    M --> T
+    G --> T
+    S --> U[fct_segment_category]
+    F --> U
     F --> I[Looker Studio dashboard]
     G --> I
+    T --> I
+    U --> I
 ```
     
 
@@ -32,18 +43,22 @@ Ham dosyalar `scripts/init_duckdb.py` ile `raw_ecom_churn` ve `raw_inflation` ta
 
 ## Model katmanları
 
-Projede 6 model ve 9 veri testi vardır, testlerin hepsi geçer.
+Projede 9 model, 1 seed ve 33 veri testi vardır, testlerin hepsi geçer.
 
 | Katman | Model | Ne yapar |
 |---|---|---|
-| staging | `stg_ecom_customers` | Ham müşteri verisini okur, sütunları anlamlı adlara ve doğru türlere çevirir |
+| staging | `stg_ecom_customers` | Ham müşteri verisini okur, sütunları anlamlı adlara ve doğru türlere çevirir. Müşteri adı (KVKK) bu modelde çıkarılır |
 | staging | `stg_daily_inflation` | Günlük enflasyon verisini tarihe çevirir, boş değerleri ayıklar, ay bilgisini üretir |
 | staging | `stg_ecom_orders` | Ham veriden sipariş bilgilerini seçen sade model, `fct_customer_summary` tablosunu besler |
 | marts | `fct_customer_churn` | Her satır bir alışveriş. Alışverişin yapıldığı ayın ortalama enflasyon beklentisiyle birleştirilir |
 | marts | `dim_customers` | Her satır bir müşteri. RFM metrikleri, ortalama enflasyon maruziyeti ve churn bilgisi |
 | marts | `fct_customer_summary` | Müşteri başına sipariş sayısı, toplam harcama ve ortalama sepet |
+| marts | `ml_customer_features` | Bölüm 2. Segmentasyon modeli için müşteri düzeyinde özellik tablosu: RFM, ortalama sepet, iade oranı, kategori payları |
+| seed | `customer_segments` | Bölüm 2. Segmentasyon modelinin çıktısı (`model/customer_segments.csv`): her müşterinin segmenti |
+| marts | `fct_segment_summary` | Bölüm 2. Segment başına müşteri sayısı, ortalama RFM, toplam harcama ve gelir payı, churn oranı |
+| marts | `fct_segment_category` | Bölüm 2. Segment ve ürün kategorisi kırılımı: alışveriş sayısı, tutar, segment içindeki pay |
 
-Staging ve mart katmanları ayrı klasörlerdedir: `models/staging`, `models/marts`.
+Staging ve mart katmanları ayrı klasörlerdedir: `models/staging`, `models/marts`. Seed dosyası `seeds/` klasöründedir.
 
 ## Çalıştırma
 
@@ -54,6 +69,7 @@ pip install dbt-duckdb
 python scripts/init_duckdb.py   # repo ana klasöründe
 
 cd nova_dbt
+dbt seed        # customer_segments seed'ini yükler
 dbt run
 dbt test
 dbt docs generate
@@ -79,7 +95,7 @@ Satır sayısı: 250.000 alışverişin hiçbiri çıkarılmadı. Müşteri say�
 
 ## Testler
 
-`dbt test` ile çalışır, projede toplam **9 test** vardır ve hepsi geçer.
+`dbt test` ile çalışır, projede toplam **33 test** vardır ve hepsi geçer.
 
 | Model | Sütun | Test | Amaç |
 |---|---|---|---|
@@ -89,6 +105,16 @@ Satır sayısı: 250.000 alışverişin hiçbiri çıkarılmadı. Müşteri say�
 | `fct_customer_churn` | `monthly_inflation_rate` | not_null | Her alışverişin enflasyon değeriyle eşleşmesi |
 | `dim_customers` | `customer_id` | unique, not_null | Her müşterinin tek satırda olması |
 | `dim_customers` | `is_churn` | not_null | Churn bilgisinin eksik olmaması |
+| `fct_customer_summary` | `customer_id` | unique, not_null | Her müşterinin tek satırda olması |
+| `fct_customer_summary` | `total_orders` | not_null | Sipariş sayısının eksik olmaması |
+| `ml_customer_features` | `customer_id` | unique, not_null, relationships (`dim_customers`) | Her müşterinin tek satırda olması ve gerçekten var olması |
+| `ml_customer_features` | `recency_days`, `frequency`, `monetary`, `avg_basket`, `return_rate` | not_null | Modele giren özelliklerde boş değer olmaması |
+| `customer_segments` (seed) | `customer_id` | unique, not_null, relationships (`dim_customers`) | Her müşterinin tek bir segmenti olması |
+| `customer_segments` (seed) | `segment_id` | not_null | Küme numarasının eksik olmaması |
+| `customer_segments` (seed) | `segment_name` | not_null, accepted_values (4 segment adı) | Segment adının yalnızca tanımlı dört addan biri olması |
+| `fct_segment_summary` | `segment_id`, `segment_name` | unique, not_null | Her segmentin tek satırda olması |
+| `fct_segment_summary` | `customer_count` | not_null | Müşteri sayısının eksik olmaması |
+| `fct_segment_category` | `segment_name`, `product_category` | not_null | Segment ve kategori adının eksik olmaması |
 
 ## Belgeler
 
@@ -169,5 +195,5 @@ Bağlantıyı bilen herkes raporu görüntüleyebilir. CSV yüklenerek oluşturu
 - `Total Purchase Amount`, `Product Price × Quantity` ile eşleşmez. Tutar kaynakta verildiği gibi kullanıldı.
 - 47.596 alışverişin iade bilgisi boştur ve iade edilmedi sayıldı, gerçek iade oranı daha yüksek olabilir.
 - Eylül 2023 yarım aydır.
-- Testler yalnızca `fct_customer_churn` ve `dim_customers` için tanımlıdır. `stg_ecom_customers`, `stg_daily_inflation`, `stg_ecom_orders` ve `fct_customer_summary` için ayrı sütun testi yoktur.
+- Staging modelleri (`stg_ecom_customers`, `stg_daily_inflation`, `stg_ecom_orders`) için ayrı sütun testi yoktur. Testler mart tablolarında ve seed'de tanımlıdır.
 - `dbt_project.yml` içinde şablondan kalan `example` ayarı vardır, projeye etkisi yoktur.
