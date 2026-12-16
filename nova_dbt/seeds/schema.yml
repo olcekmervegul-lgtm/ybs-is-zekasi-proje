@@ -1,0 +1,31 @@
+version: 2
+
+seeds:
+  - name: customer_segments
+    description: "Segmentasyon modelinin (model/segmentation.ipynb) çıktısı. Her satır bir müşteri ve atandığı segment."
+    config:
+      column_types:
+        customer_id: integer
+        segment_id: integer
+        segment_name: varchar
+    columns:
+      - name: customer_id
+        description: "Müşterinin benzersiz numarası"
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: segment_id
+        description: "K-Means küme numarası (0-3)"
+        tests:
+          - not_null
+      - name: segment_name
+        description: "Segmentin adı"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Sadık Yüksek Harcayanlar', 'Düzenli Orta Segment', 'Düşük Harcamalı Müşteriler', 'Uzun Süredir Pasif']

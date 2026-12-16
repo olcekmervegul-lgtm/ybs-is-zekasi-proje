@@ -98,3 +98,57 @@ models:
         description: "Alışverişlerin Electronics kategorisindeki payı (0-1)"
       - name: share_home
         description: "Alışverişlerin Home kategorisindeki payı (0-1)"
+
+  - name: fct_segment_summary
+    description: "Segment düzeyinde özet. Her satır bir segment: müşteri sayısı, ortalama RFM değerleri, gelir payı ve churn oranı."
+    columns:
+      - name: segment_id
+        description: "K-Means küme numarası"
+        tests:
+          - unique
+          - not_null
+      - name: segment_name
+        description: "Segmentin adı"
+        tests:
+          - unique
+          - not_null
+      - name: customer_count
+        description: "Segmentteki müşteri sayısı"
+        tests:
+          - not_null
+      - name: customer_share_pct
+        description: "Segmentin toplam müşteri içindeki payı (%)"
+      - name: avg_recency_days
+        description: "Ortalama son alışverişten geçen gün"
+      - name: avg_frequency
+        description: "Ortalama alışveriş sayısı"
+      - name: avg_monetary
+        description: "Müşteri başına ortalama toplam harcama"
+      - name: total_monetary
+        description: "Segmentin toplam harcaması"
+      - name: revenue_share_pct
+        description: "Segmentin toplam harcama içindeki payı (%)"
+      - name: avg_basket
+        description: "Ortalama sepet tutarı"
+      - name: avg_return_rate
+        description: "Ortalama iade oranı (0-1)"
+      - name: churn_rate_pct
+        description: "Segmentteki churn oranı (%), yalnızca bilgi amaçlı"
+
+  - name: fct_segment_category
+    description: "Segment ve ürün kategorisi kırılımı. Her satır bir segment-kategori çifti."
+    columns:
+      - name: segment_name
+        description: "Segmentin adı"
+        tests:
+          - not_null
+      - name: product_category
+        description: "Ürün kategorisi"
+        tests:
+          - not_null
+      - name: purchase_count
+        description: "Alışveriş sayısı"
+      - name: total_amount
+        description: "Toplam harcama"
+      - name: category_share_in_segment_pct
+        description: "Kategorinin segment harcaması içindeki payı (%)"
