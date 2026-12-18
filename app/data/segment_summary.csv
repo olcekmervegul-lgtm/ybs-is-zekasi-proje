@@ -1,0 +1,5 @@
+segment_id,segment_name,customer_count,customer_share_pct,avg_recency_days,avg_frequency,avg_monetary,total_monetary,revenue_share_pct,avg_basket,avg_return_rate,churn_rate_pct
+0,Sadık Yüksek Harcayanlar,8291,16.7,135.9,8.46,24546.85,203517903.0,29.9,2936.3,0.407,20.3
+3,Düzenli Orta Segment,18689,37.6,183.3,5.73,15662.69,292719955.0,43.0,2786.4,0.402,19.7
+1,Düşük Harcamalı Müşteriler,15027,30.3,192.8,3.34,8327.31,125134551.0,18.4,2552.64,0.401,20.3
+2,Uzun Süredir Pasif,7666,15.4,718.7,2.94,7822.89,59970274.0,8.8,2682.34,0.395,19.9
