@@ -1,0 +1,17 @@
+segment_name,product_category,purchase_count,total_amount,category_share_in_segment_pct
+Düzenli Orta Segment,Clothing,32162,87908894.0,30.0
+Düzenli Orta Segment,Books,31991,87592176.0,29.9
+Düzenli Orta Segment,Electronics,21570,58772634.0,20.1
+Düzenli Orta Segment,Home,21399,58446251.0,20.0
+Düşük Harcamalı Müşteriler,Books,15130,37947100.0,30.3
+Düşük Harcamalı Müşteriler,Clothing,15101,37595133.0,30.0
+Düşük Harcamalı Müşteriler,Home,10071,24856982.0,19.9
+Düşük Harcamalı Müşteriler,Electronics,9933,24735336.0,19.8
+Sadık Yüksek Harcayanlar,Books,21180,61835036.0,30.4
+Sadık Yüksek Harcayanlar,Clothing,21049,60974676.0,30.0
+Sadık Yüksek Harcayanlar,Electronics,14124,40918923.0,20.1
+Sadık Yüksek Harcayanlar,Home,13758,39789268.0,19.6
+Uzun Süredir Pasif,Clothing,6740,18053702.0,30.1
+Uzun Süredir Pasif,Books,6611,17565289.0,29.3
+Uzun Süredir Pasif,Home,4623,12178709.0,20.3
+Uzun Süredir Pasif,Electronics,4558,12172574.0,20.3
