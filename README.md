@@ -17,7 +17,7 @@ Bu proje bir e-ticaret şirketinin müşteri alışveriş geçmişini FRED enfla
 | | Link |
 |---|---|
 | **Dashboard (Looker Studio)** | [Raporu aç](https://datastudio.google.com/reporting/6a04596f-32f7-4332-a4a5-c3d2792313ce) |
-| **Canlı uygulama (Streamlit)** | *Uygulama yayına alındığında buraya eklenecek* |
+| **Canlı uygulama (Streamlit)** | [ybs-musteri-segmentasyonu.streamlit.app](https://ybs-musteri-segmentasyonu.streamlit.app) |
 | **Model kartı** | [MODEL_CARD.md](MODEL_CARD.md) |
 | **Veri sözlüğü** | [nova_dbt/VERI_SOZLUGU.md](nova_dbt/VERI_SOZLUGU.md) |
 | **dbt dokümantasyonu** | [docs/dbt_docs.html](docs/dbt_docs.html) |
@@ -96,10 +96,10 @@ flowchart LR
 
 ## Nasıl çalıştırılır
 
-Gereken paketler: `dbt-duckdb`, `duckdb`, `pandas`, `scikit-learn`, `matplotlib`, `seaborn`, `joblib`, `ipykernel`. Python 3.11 veya daha yeni bir sürüm önerilir.
+Gereken paketler: `dbt-duckdb`, `duckdb`, `pandas`, `scikit-learn`, `matplotlib`, `seaborn`, `joblib`, `ipykernel`, `streamlit`, `altair`. Python 3.11 veya daha yeni bir sürüm önerilir.
 
 ```bash
-pip install dbt-duckdb duckdb pandas scikit-learn matplotlib seaborn joblib ipykernel
+pip install dbt-duckdb duckdb pandas scikit-learn matplotlib seaborn joblib ipykernel streamlit altair
 
 # 1. Ham CSV dosyalarını DuckDB'ye yükle (repo ana klasöründen)
 python scripts/init_duckdb.py
@@ -117,7 +117,7 @@ cd ..
 ```
 
 4. Segmentasyon modelini yeniden eğitmek için `model/segmentation.ipynb` notebook'unu baştan sona çalıştırın.
-5. Streamlit uygulamasını yerelde çalıştırma adımları uygulama eklendiğinde bu bölüme eklenecektir.
+5. Streamlit uygulamasını yerelde çalıştırmak için önce `python scripts/export_app_data.py` ile uygulamanın veri dosyalarını üretin, sonra `streamlit run app/app.py` komutunu çalıştırın. Uygulama tarayıcıda `http://localhost:8501` adresinde açılır. Canlı sürüm: https://ybs-musteri-segmentasyonu.streamlit.app
 
 ## dbt projesi
 
