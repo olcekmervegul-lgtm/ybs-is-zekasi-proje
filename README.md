@@ -172,6 +172,8 @@ Looker Studio raporu dört sayfadan oluşur. Ekran görüntüleri `dashboard/` k
 
 **Sayfa 4: Müşteri Segmentleri (Bölüm 2).** Segment büyüklükleri, segment başına harcama ve recency, segment-kategori kırılımı ve segment filtresi. Veri kaynağı: `fct_segment_summary` ve `fct_segment_category`.
 
+![Sayfa 4](dashboard/sayfa4_musteri_segmentleri.png)
+
 ### Ana göstergeler
 Göstergeler dbt tablolarıyla doğrulanmıştır.
 

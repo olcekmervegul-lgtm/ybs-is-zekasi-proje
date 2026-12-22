@@ -1,8 +1,10 @@
 # Veri Sözlüğü
 
-Bu dosya projedeki tüm tabloların ve sütunların açıklamasını içerir. Projede iki veri seti kullanılır; her biri önce ham tablo olarak DuckDB'ye yüklenir, sonra dbt ile temizlenir (staging) ve son olarak analize hazır mart tablolarında birleştirilir.
+Bu dosya projedeki tüm tabloların ve sütunların açıklamasını içerir. Projede iki veri seti kullanılır; her biri önce ham tablo olarak DuckDB'ye yüklenir, sonra dbt ile temizlenir (staging) ve son olarak analize hazır mart tablolarında birleştirilir. Bölüm 2'de segmentasyon modelinin çıktısı dbt'ye seed olarak geri yüklenir ve segment tabloları üretilir.
 
 Akış: ham tablolar (`raw_`) → staging (`stg_`) → mart tabloları (`fct_` / `dim_`) → dashboard
+
+Bölüm 2 akışı: `ml_customer_features` → segmentasyon modeli (`model/segmentation.ipynb`) → seed `customer_segments` → `fct_segment_summary` / `fct_segment_category` → dashboard Sayfa 4
 
 ---
 
@@ -23,19 +25,18 @@ Kaynak: Kaggle e-ticaret müşteri verisi (`data/ecomerce verisi.csv`). **Her sa
 | Payment Method | VARCHAR | Ödeme yöntemi: Credit Card, PayPal, Cash, Crypto |
 | Customer Age | BIGINT | Müşterinin yaşı (18 – 70) |
 | Returns | DOUBLE | İade durumu: 1 = iade edildi, 0 = edilmedi. 47.596 satırda boş |
-| Customer Name | VARCHAR | Müşteri adı (sentetik) |
+| Customer Name | VARCHAR | Müşteri adı (sentetik). KVKK gereği staging katmanına alınmaz |
 | Age | BIGINT | `Customer Age` ile aynı bilgi; modellerde kullanılmaz |
 | Gender | VARCHAR | Cinsiyet: Male, Female |
 | Churn | BIGINT | Hedef değişken: 1 = müşteri terk etti, 0 = devam ediyor |
 
 ### 1.2 Staging: stg_ecom_customers
 
-Ham tablonun temizlenmiş hali. Sütun adları küçük harf + alt çizgi yapıldı, veri tipleri düzeltildi, müşteri numarası boş olan satırlar çıkarıldı. Her satır bir alışveriş.
+Ham tablonun temizlenmiş hali. Sütun adları küçük harf + alt çizgi yapıldı, veri tipleri düzeltildi, müşteri numarası boş olan satırlar çıkarıldı. Kişisel veri olan müşteri adı (`Customer Name`) KVKK gereği bu katmanda çıkarıldı. Her satır bir alışveriş.
 
 | Sütun | Tip | Kaynak sütun | Açıklama |
 | :--- | :--- | :--- | :--- |
 | customer_id | INTEGER | Customer ID | Müşteri numarası |
-| customer_name | VARCHAR | Customer Name | Müşteri adı |
 | customer_age | INTEGER | Customer Age | Müşterinin yaşı |
 | gender | VARCHAR | Gender | Cinsiyet |
 | purchase_date | DATE | Purchase Date | Alışveriş tarihi (saat bilgisi atıldı) |
@@ -142,23 +143,106 @@ Müşteri başına sipariş özeti (49.673 satır). `stg_ecom_orders` tablosunda
 
 ---
 
-## 4. dbt testleri
+### 3.4 ml_customer_features
 
-Testler `models/marts/schema.yml` dosyasında tanımlıdır. `dbt test` ile 9 testin hepsi geçer.
+**Segmentasyon modeli için müşteri düzeyinde özellik tablosu.** Her satır bir müşteri (49.673 satır). `dim_customers` ve `fct_customer_churn` tablolarından üretilir. İsim ve cinsiyet bilerek yer almaz (KVKK ve adalet).
+
+| Sütun | Tip | Kaynak veri seti | Açıklama |
+| :--- | :--- | :--- | :--- |
+| customer_id | INTEGER | E-ticaret | Müşterinin benzersiz numarası |
+| customer_age | INTEGER | E-ticaret | Müşterinin yaşı |
+| recency_days | BIGINT | E-ticaret | Son alışverişten veri setinin son gününe kadar geçen gün |
+| frequency | BIGINT | E-ticaret | Toplam alışveriş sayısı |
+| monetary | DECIMAL | E-ticaret | Toplam harcama tutarı |
+| avg_basket | DOUBLE | E-ticaret | Ortalama sepet tutarı: monetary ÷ frequency (110 – 5.288) |
+| return_rate | DOUBLE | E-ticaret | İade oranı: iade edilen alışveriş ÷ toplam alışveriş (0 – 1) |
+| share_books | DOUBLE | E-ticaret | Müşterinin alışverişlerinde Books kategorisinin payı (0 – 1) |
+| share_clothing | DOUBLE | E-ticaret | Clothing kategorisinin payı (0 – 1) |
+| share_electronics | DOUBLE | E-ticaret | Electronics kategorisinin payı (0 – 1) |
+| share_home | DOUBLE | E-ticaret | Home kategorisinin payı (0 – 1) |
+
+---
+
+## 4. Segmentasyon tabloları (Bölüm 2)
+
+Segmentasyon modeli (K-Means, 4 küme) `ml_customer_features` tablosundan eğitilir. Her müşterinin segmenti `seeds/customer_segments.csv` dosyasına yazılır, `dbt seed` ile tabloya yüklenir ve segment özet tabloları bu tablodan üretilir. Ayrıntılar için bkz. `MODEL_CARD.md`.
+
+### 4.1 Seed: customer_segments
+
+Segmentasyon modelinin çıktısı. Her satır bir müşteri (49.673 satır).
+
+| Sütun | Tip | Açıklama |
+| :--- | :--- | :--- |
+| customer_id | INTEGER | Müşterinin benzersiz numarası |
+| segment_id | INTEGER | K-Means küme numarası (0 – 3) |
+| segment_name | VARCHAR | Segmentin adı (aşağıdaki tabloya bakın) |
+
+| segment_id | segment_name | Müşteri sayısı |
+| :--- | :--- | :--- |
+| 0 | Sadık Yüksek Harcayanlar | 8.291 |
+| 1 | Düşük Harcamalı Müşteriler | 15.027 |
+| 2 | Uzun Süredir Pasif | 7.666 |
+| 3 | Düzenli Orta Segment | 18.689 |
+
+### 4.2 fct_segment_summary
+
+**Segment düzeyinde özet.** Her satır bir segment (4 satır). `customer_segments`, `ml_customer_features` ve `dim_customers` birleştirilerek üretilir. Dashboard Sayfa 4'ün ana veri kaynağıdır.
+
+| Sütun | Tip | Açıklama |
+| :--- | :--- | :--- |
+| segment_id | INTEGER | K-Means küme numarası |
+| segment_name | VARCHAR | Segmentin adı |
+| customer_count | BIGINT | Segmentteki müşteri sayısı |
+| customer_share_pct | DOUBLE | Segmentin tüm müşteriler içindeki payı (%) |
+| avg_recency_days | DOUBLE | Segmentteki müşterilerin ortalama recency değeri (gün) |
+| avg_frequency | DOUBLE | Ortalama alışveriş sayısı |
+| avg_monetary | DOUBLE | Müşteri başına ortalama toplam harcama |
+| total_monetary | DECIMAL | Segmentin toplam harcaması |
+| revenue_share_pct | DOUBLE | Segmentin toplam harcama içindeki payı (%) |
+| avg_basket | DOUBLE | Ortalama sepet tutarı |
+| avg_return_rate | DOUBLE | Ortalama iade oranı (0 – 1) |
+| churn_rate_pct | DOUBLE | Segmentteki churn oranı (%) |
+
+### 4.3 fct_segment_category
+
+**Segment × ürün kategorisi kırılımı.** Her satır bir segment-kategori çifti (4 segment × 4 kategori = 16 satır). `customer_segments` ve `fct_customer_churn` birleştirilerek üretilir.
+
+| Sütun | Tip | Açıklama |
+| :--- | :--- | :--- |
+| segment_name | VARCHAR | Segmentin adı |
+| product_category | VARCHAR | Ürün kategorisi: Books, Clothing, Electronics, Home |
+| purchase_count | BIGINT | Bu segmentin bu kategorideki alışveriş sayısı |
+| total_amount | DECIMAL | Bu segmentin bu kategorideki toplam harcaması |
+| category_share_in_segment_pct | DOUBLE | Kategorinin, segmentin toplam harcaması içindeki payı (%) |
+
+---
+
+## 5. dbt testleri
+
+Testler `models/marts/schema.yml` ve `seeds/schema.yml` dosyalarında tanımlıdır. `dbt build` ile 33 testin hepsi geçer.
 
 | Tablo | Sütun | Test | Ne kontrol eder |
 | :--- | :--- | :--- | :--- |
 | fct_customer_churn | purchase_id | unique, not_null | Her alışverişin numarası tek ve dolu |
-| fct_customer_churn | customer_id | not_null | Her alışverişin bir müşterisi var |
-| fct_customer_churn | customer_id | relationships → dim_customers | Alışverişteki her müşteri müşteri tablosunda da var |
+| fct_customer_churn | customer_id | not_null, relationships → dim_customers | Her alışverişin müşterisi var ve müşteri tablosunda da bulunuyor |
 | fct_customer_churn | is_churn | accepted_values [0, 1] | Churn sadece 0 veya 1 |
 | fct_customer_churn | monthly_inflation_rate | not_null | Her alışverişe enflasyon değeri eşleşmiş |
 | dim_customers | customer_id | unique, not_null | Her müşteri tabloda bir kez geçiyor |
 | dim_customers | is_churn | not_null | Her müşterinin churn bilgisi var |
+| fct_customer_summary | customer_id | unique, not_null | Her müşteri bir kez geçiyor |
+| fct_customer_summary | total_orders | not_null | Sipariş sayısı dolu |
+| ml_customer_features | customer_id | unique, not_null, relationships → dim_customers | Her müşteri bir kez geçiyor ve müşteri tablosunda var |
+| ml_customer_features | recency_days, frequency, monetary, avg_basket, return_rate | not_null | Modele giren özelliklerde boş değer yok |
+| customer_segments | customer_id | unique, not_null, relationships → dim_customers | Her müşteriye tek bir segment atanmış |
+| customer_segments | segment_id | not_null | Küme numarası dolu |
+| customer_segments | segment_name | not_null, accepted_values (4 segment adı) | Segment adı sadece tanımlı 4 addan biri |
+| fct_segment_summary | segment_id, segment_name | unique, not_null | Her segment tabloda bir kez geçiyor |
+| fct_segment_summary | customer_count | not_null | Müşteri sayısı dolu |
+| fct_segment_category | segment_name, product_category | not_null | Segment ve kategori dolu |
 
 ---
 
-## 5. Terimler
+## 6. Terimler
 
 | Terim | Anlamı |
 | :--- | :--- |
@@ -168,3 +252,8 @@ Testler `models/marts/schema.yml` dosyasında tanımlıdır. `dbt test` ile 9 te
 | stg_ | Staging: ham verinin temizlendiği katman |
 | fct_ | Fact: olay/işlem seviyesindeki tablo (ör. her alışveriş) |
 | dim_ | Dimension: varlık seviyesindeki tablo (ör. her müşteri) |
+| ml_ | Makine öğrenmesi modeline girdi olarak hazırlanan tablo |
+| seed | dbt'ye CSV dosyasından yüklenen tablo (`dbt seed`) |
+| Segment | Satın alma davranışı benzer müşterilerden oluşan grup |
+| K-Means | Müşterileri özelliklerine göre k sayıda kümeye ayıran kümeleme algoritması |
+| KVKK | Kişisel Verilerin Korunması Kanunu; müşteri adı bu nedenle modellere alınmadı |
