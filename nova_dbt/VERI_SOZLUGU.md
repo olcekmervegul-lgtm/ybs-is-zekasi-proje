@@ -4,7 +4,7 @@ Bu dosya projedeki tüm tabloların ve sütunların açıklamasını içerir. Pr
 
 Akış: ham tablolar (`raw_`) → staging (`stg_`) → mart tabloları (`fct_` / `dim_`) → dashboard
 
-Bölüm 2 akışı: `ml_customer_features` → segmentasyon modeli (`model/segmentation.ipynb`) → seed `customer_segments` → `fct_segment_summary` / `fct_segment_category` → dashboard Sayfa 4
+Bölüm 2 akışı: `ml_customer_features` → segmentasyon modeli (`notebook/03_model_egitimi.ipynb`) → seed `customer_segments` → `fct_segment_summary` / `fct_segment_category` → dashboard Sayfa 4
 
 ---
 

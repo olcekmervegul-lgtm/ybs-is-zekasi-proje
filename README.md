@@ -76,15 +76,21 @@ flowchart LR
 │   ├── seeds/                 # segmentasyon modelinin çıktısı (customer_segments)
 │   ├── VERI_SOZLUGU.md        # veri sözlüğü
 │   └── README.md              # dbt projesinin ayrıntılı açıklaması
-├── model/                     # Bölüm 2: segmentasyon modeli
-│   ├── segmentation.ipynb     # özellikler, k seçimi, algoritma karşılaştırması, final model
+├── models/                    # Bölüm 2: eğitilmiş model
 │   ├── segment_model.joblib   # kaydedilmiş model (ölçekleyici + K-Means)
+│   └── model_config.json      # ayarlar dosyası: sütunlar, ölçekleyici, küme sayısı, merkezler
+├── results/                   # Bölüm 2: sonuç tabloları ve grafikler
 │   ├── segment_profiles.csv   # segment özetleri ve önerilen aksiyonlar
 │   ├── customer_segments.csv  # her müşterinin segmenti
+│   ├── k_selection.csv        # elbow ve silhouette sonuçları
+│   ├── algorithm_comparison.csv
+│   ├── stability.csv          # kararlılık testi
 │   └── figures/               # grafikler
 ├── app/                       # Streamlit uygulaması (Bölüm 2)
 ├── notebook/
-│   └── analiz.ipynb           # Bölüm 1 analiz notebook'u
+│   ├── analiz.ipynb                    # Bölüm 1 analiz notebook'u
+│   ├── 02_segmentasyon_analizi.ipynb   # Bölüm 2: churn denemesi, k seçimi, algoritma karşılaştırması
+│   └── 03_model_egitimi.ipynb          # Bölüm 2: final model, kararlılık testi, kaydetme
 ├── docs/
 │   └── dbt_docs.html          # üretilmiş dbt dokümantasyonu
 ├── dashboard/                 # dashboard ekran görüntüleri
@@ -116,7 +122,7 @@ dbt docs serve
 cd ..
 ```
 
-4. Segmentasyon modelini yeniden eğitmek için `model/segmentation.ipynb` notebook'unu baştan sona çalıştırın.
+4. Segmentasyon modelini yeniden eğitmek için sırayla `notebook/02_segmentasyon_analizi.ipynb` ve `notebook/03_model_egitimi.ipynb` notebook'larını çalıştırın. Ardından `python scripts/model_yukle_test.py` ile modeli ve ayarlar dosyasını sıfırdan yükleyip test edin.
 5. Streamlit uygulamasını yerelde çalıştırmak için önce `python scripts/export_app_data.py` ile uygulamanın veri dosyalarını üretin, sonra `streamlit run app/app.py` komutunu çalıştırın. Uygulama tarayıcıda `http://localhost:8501` adresinde açılır. Canlı sürüm: https://ybs-musteri-segmentasyonu.streamlit.app
 
 ## dbt projesi

@@ -6,8 +6,9 @@ YBS305 İş Zekâsı ve Veri Madenciliği · Dönem Projesi Bölüm 2
 |---|---|
 | **Model adı** | Müşteri segmentasyonu (RFM + K-Means) |
 | **Model türü** | Kümeleme (gözetimsiz öğrenme) |
-| **Dosya** | `model/segment_model.joblib` |
-| **Kod** | `model/segmentation.ipynb` |
+| **Model dosyası** | `models/segment_model.joblib` |
+| **Ayarlar dosyası** | `models/model_config.json` |
+| **Kod** | `notebook/02_segmentasyon_analizi.ipynb` (analiz ve model seçimi), `notebook/03_model_egitimi.ipynb` (eğitim, kararlılık testi, kaydetme) |
 | **Kütüphane** | Python 3.12, scikit-learn 1.10.0 |
 | **Hazırlayan** | Esma Handan Tamer (modelleme), proje ekibi |
 
@@ -83,7 +84,7 @@ Ortalama sepet, iade oranı ve kategori payları da denendi. Bu özellikler segm
 
 **Seçim: k = 4.** k = 2 ve k = 3'te silhouette biraz daha yüksek, ancak 2–3 segment pazarlama için fazla kaba kalıyor. k = 4'te silhouette makul düzeyde, elbow eğrisi bu bölgede yatıklaşıyor ve her segment farklı bir aksiyona karşılık geliyor.
 
-![Küme sayısı seçimi](model/figures/k_secimi.png)
+![Küme sayısı seçimi](results/figures/k_secimi.png)
 
 ### Algoritma karşılaştırması (k = 4, aynı 10.000 müşterilik örneklem)
 
@@ -106,7 +107,29 @@ Ortalama sepet, iade oranı ve kategori payları da denendi. Bu özellikler segm
 | Düşük Harcamalı Müşteriler | 15.027 | %30,3 | 193 | 3,3 | 8.327 | Sepet büyütme: tamamlayıcı ürünler, tutar üzeri kampanyalar |
 | Uzun Süredir Pasif | 7.666 | %15,4 | 719 | 2,9 | 7.823 | Geri kazanım: kişiye özel kupon, "sizi özledik" e-postası |
 
-![Segmentler](model/figures/segmentler.png)
+![Segmentler](results/figures/segmentler.png)
+
+### Segmentler gerçekten ayrışıyor mu?
+
+Kümelemede doğru cevap olmadığı için başarıyı iki şekilde gösteriyoruz: yukarıdaki kümeleme metrikleri ve segment profilleri.
+Yukarıdaki tabloda "Uzun Süredir Pasif" segmenti ortalama ~720 gündür alışveriş yapmamışken diğer üç segment 135–195 gün aralığında;
+diğer üç segment de alışveriş sayısı (3,3 – 8,5) ve harcamada (8.300 – 24.500) belirgin biçimde ayrışıyor.
+Kutu grafiklerinde segmentlerin RFM dağılımları büyük ölçüde örtüşmüyor.
+
+![Segment ayrışması](results/figures/segment_ayrisma.png)
+
+### Kararlılık testi
+
+Model, küçük değişikliklerde aynı segmentleri bulmalı. İki test yapıldı ve yeni segmentler asıl modelle
+**Adjusted Rand Index (ARI)** ile karşılaştırıldı (1 = birebir aynı, 0 = rastgele):
+
+| Test | Ne yapıldı | Sonuç |
+|---|---|---|
+| Farklı başlangıç değerleri | Model 10 farklı `random_state` ile yeniden eğitildi | ARI ≈ 0,98–0,99 |
+| Farklı veri alt kümeleri | Model müşterilerin rastgele %80'iyle 10 kez yeniden eğitildi | ARI ≈ 0,96–0,99 |
+
+ARI değerlerinin 1'e çok yakın olması, segmentlerin tesadüfi olmadığını ve verideki yapıdan geldiğini gösteriyor.
+Ayrıntılı sonuçlar: `results/stability.csv`.
 
 ## 6. Sınırlılıklar
 
@@ -115,7 +138,7 @@ Ortalama sepet, iade oranı ve kategori payları da denendi. Bu özellikler segm
 - **Zamana bağlılık.** Recency, veri setinin son gününe (15 Eylül 2023) göre hesaplandı. Model bugün kullanılacaksa recency güncel tarihe göre yeniden hesaplanmalı ve model yeniden eğitilmeli.
 - **Sınırlı özellik seti.** Model yalnızca üç RFM özelliği kullanıyor. Ürün tercihleri, kanal veya kampanya tepkisi gibi bilgiler segmentleri zenginleştirebilir.
 - **Örneklem üzerinde ölçüm.** Silhouette ve karşılaştırma metrikleri hesaplama süresi nedeniyle 10.000 müşterilik rastgele bir örneklemde hesaplandı.
-- **Platforma bağlı küçük farklar.** K-Means farklı işlemcilerde (ör. Apple M2 ve Intel) çalıştırıldığında segment büyüklükleri birkaç on müşteri farklı çıkabilir. Bu karttaki sayılar repodaki `model/` çıktılarıyla aynıdır.
+- **Platforma bağlı küçük farklar.** K-Means farklı işlemcilerde (ör. Apple M2 ve Intel) çalıştırıldığında segment büyüklükleri birkaç on müşteri farklı çıkabilir. Bu karttaki sayılar repodaki `models/` ve `results/` çıktılarıyla aynıdır.
 - **Nedensellik yok.** Önerilen aksiyonların etkisi test edilmedi. Uygulamaya almadan önce A/B testiyle ölçülmesi gerekir.
 
 ## 7. Etik ve KVKK
@@ -131,14 +154,42 @@ Ortalama sepet, iade oranı ve kategori payları da denendi. Bu özellikler segm
 ```bash
 python scripts/init_duckdb.py   # ham CSV'leri DuckDB'ye yükle
 cd nova_dbt && dbt run && cd ..  # ml_customer_features tablosunu üret
-# sonra model/segmentation.ipynb notebook'unu baştan sona çalıştır
+# sonra sırayla notebook/02_segmentasyon_analizi.ipynb ve notebook/03_model_egitimi.ipynb notebook'larını çalıştır
+python scripts/model_yukle_test.py   # modeli ve ayarlar dosyasını sıfırdan yükleyip dener
 ```
 
 **Notebook'un ürettiği dosyalar:**
-- `model/segment_model.joblib`: Pipeline, özellik listesi, segment isimleri ve aksiyonları.
-- `model/segment_profiles.csv`: segment özetleri.
-- `model/customer_segments.csv`: her müşterinin segmenti.
-- `model/algorithm_comparison.csv` ve `model/churn_baseline_results.csv`: sonuç tabloları.
-- `model/figures/`: grafikler.
+- `models/segment_model.joblib`: Pipeline (ölçekleyici + K-Means), özellik listesi, segment isimleri ve aksiyonları.
+- `models/model_config.json`: **ayarlar dosyası** (aşağıya bakın).
+- `results/segment_profiles.csv`: segment özetleri.
+- `results/customer_segments.csv`: her müşterinin segmenti.
+- `results/k_selection.csv`, `results/algorithm_comparison.csv`, `results/stability.csv`, `results/churn_baseline_results.csv`: sonuç tabloları.
+- `results/figures/`: grafikler.
+
+### Ayarlar dosyası (`models/model_config.json`)
+
+Modeli başka bir veride kullanmak için eğitimdeki ayarların aynısı gerekir. Bu dosyada okunabilir biçimde şunlar var:
+
+| Ayar | İçerik |
+|---|---|
+| `features` | Sütun adları ve **sırası**: `recency_days`, `frequency`, `monetary` |
+| `scaler` | StandardScaler'ın her sütun için ortalaması (`mean`) ve standart sapması (`scale`) |
+| `kmeans` | Küme sayısı (4), `n_init`, `random_state`, ölçekli ve orijinal birimlerde küme merkezleri |
+| `segment_names`, `segment_actions` | Küme numarası → segment adı, segment adı → önerilen aksiyon |
+| `metrics`, `stability_ari_mean` | Silhouette, Davies-Bouldin, Calinski-Harabasz, kararlılık testi sonucu |
+| `versions` | Python, scikit-learn, numpy, pandas sürümleri |
+
+Yeni bir müşteri için tahmin, yalnızca bu dosyayla da yapılabilir: her değer `(x - mean) / scale` ile ölçeklenir
+ve müşteri en yakın küme merkezine atanır. `scripts/model_yukle_test.py` bu hesabın modelin tahminiyle birebir aynı sonucu verdiğini kontrol eder.
+
+**Kullanım örneği:**
+
+```python
+import joblib, pandas as pd
+bundle = joblib.load("models/segment_model.joblib")
+musteri = pd.DataFrame([{"recency_days": 30, "frequency": 9, "monetary": 25000}])
+kume = int(bundle["pipeline"].predict(musteri[bundle["features"]])[0])
+print(bundle["segment_names"][kume], "->", bundle["segment_actions"][bundle["segment_names"][kume]])
+```
 
 Uygulamada modeli yüklerken scikit-learn **1.10.0** sürümü kullanılmalı. Farklı bir sürüm, kaydedilen modelin yüklenmesini engelleyebilir.

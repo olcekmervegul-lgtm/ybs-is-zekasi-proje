@@ -17,7 +17,7 @@ import streamlit as st
 # Ayarlar ve dosya yolları
 # ---------------------------------------------------------------------------
 ROOT = Path(__file__).resolve().parent.parent          # repo ana klasörü
-MODEL_PATH = ROOT / "model" / "segment_model.joblib"
+MODEL_PATH = ROOT / "models" / "segment_model.joblib"
 SUMMARY_PATH = ROOT / "app" / "data" / "segment_summary.csv"
 CATEGORY_PATH = ROOT / "app" / "data" / "segment_category.csv"
 
