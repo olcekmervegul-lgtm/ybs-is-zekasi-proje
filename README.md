@@ -203,10 +203,10 @@ Göstergeler dbt tablolarıyla doğrulanmıştır.
 
 | Segment | Müşteri payı | Özelliği | Önerilen aksiyon |
 |---|---|---|---|
-| Sadık Yüksek Harcayanlar | %16,7 | Sık alışveriş yapar, en çok harcar | Sadakat programı: VIP avantajları, erken erişim, ücretsiz kargo |
-| Düzenli Orta Segment | %37,6 | Orta sıklıkta ve tutarda alışveriş | Çapraz satış: farklı kategorilerden kişisel öneriler |
-| Düşük Harcamalı Müşteriler | %30,3 | Az alışveriş yapar, az harcar | Sepet büyütme: tamamlayıcı ürünler, tutar üzeri kampanyalar |
-| Uzun Süredir Pasif | %15,4 | Ortalama yaklaşık 2 yıldır alışveriş yapmamış | Geri kazanım: kişiye özel kupon, "sizi özledik" e-postası |
+| Sadık Yüksek Harcayanlar | %16,6 | Sık alışveriş yapar, en çok harcar | Sadakat programı: VIP avantajları, erken erişim, ücretsiz kargo |
+| Düzenli Orta Segment | %37,5 | Orta sıklıkta ve tutarda alışveriş | Çapraz satış: farklı kategorilerden kişisel öneriler |
+| Düşük Harcamalı Müşteriler | %30,4 | Az alışveriş yapar, az harcar | Sepet büyütme: tamamlayıcı ürünler, tutar üzeri kampanyalar |
+| Uzun Süredir Pasif | %15,5 | Ortalama yaklaşık 2 yıldır alışveriş yapmamış | Geri kazanım: kişiye özel kupon, "sizi özledik" e-postası |
 
 Metrikler, k seçimi, sınırlılıklar ve etik değerlendirme [MODEL_CARD.md](MODEL_CARD.md) dosyasındadır.
 
@@ -222,8 +222,8 @@ Metrikler, k seçimi, sınırlılıklar ve etik değerlendirme [MODEL_CARD.md](M
 
 **Bölüm 2:**
 - Hazır churn etiketi tahmin edilemiyor (ROC-AUC ≈ 0,50).
-- Müşterilerin %16,7'si olan "Sadık Yüksek Harcayanlar" segmenti toplam harcamanın yaklaşık %30'unu yapıyor.
-- "Uzun Süredir Pasif" segmenti (%15,4) ortalama 719 gündür alışveriş yapmamış. Geri kazanım kampanyası için en net hedef grup bu.
+- Müşterilerin %16,6'sı olan "Sadık Yüksek Harcayanlar" segmenti toplam harcamanın yaklaşık %30'unu yapıyor.
+- "Uzun Süredir Pasif" segmenti (%15,5) ortalama 718 gündür alışveriş yapmamış. Geri kazanım kampanyası için en net hedef grup bu.
 
 ## Sınırlılıklar
 

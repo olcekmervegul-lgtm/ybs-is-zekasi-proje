@@ -29,8 +29,8 @@ Veri setinde hazır bir `Churn` etiketi bulunuyor. Önce bu etiket tahmin edilme
 | Model | Accuracy | F1 | ROC-AUC |
 |---|---|---|---|
 | Dummy (herkese "churn etmez" der) | 0,800 | 0,000 | 0,500 |
-| Logistic Regression | 0,506 | 0,283 | 0,502 |
-| Random Forest | 0,713 | 0,176 | 0,501 |
+| Logistic Regression | 0,500 | 0,274 | 0,490 |
+| Random Forest | 0,713 | 0,172 | 0,504 |
 
 Hiçbir şey öğrenmeyen Dummy model bile %80 doğruluk alıyor. Gerçek modellerin ROC-AUC değeri ise 0,50, yani şans düzeyinde. Bölüm 1 dashboard'u da churn oranının her müşteri grubunda yaklaşık %20 olduğunu göstermişti. Churn etiketi müşteri davranışıyla ilişkili olmadığı için iş kararı üretebilecek bir problem olarak segmentasyon seçildi.
 
@@ -72,17 +72,17 @@ Ortalama sepet, iade oranı ve kategori payları da denendi. Bu özellikler segm
 
 ### Küme sayısı (K-Means)
 
-| k | Silhouette |
-|---|---|
-| 2 | 0,381 |
-| 3 | 0,376 |
-| **4** | **0,334** |
-| 5 | 0,338 |
-| 6 | 0,311 |
-| 7 | 0,301 |
-| 8 | 0,281 |
+| k | Inertia (elbow) | Silhouette (↑) | Davies-Bouldin (↓) |
+|---|---|---|---|
+| 2 | 82.368 | 0,380 | 0,973 |
+| 3 | 55.030 | 0,377 | 0,902 |
+| **4** | **42.453** | **0,331** | **0,952** |
+| 5 | 35.603 | 0,342 | 0,917 |
+| 6 | 30.411 | 0,314 | 0,932 |
+| 7 | 27.010 | 0,303 | 0,935 |
+| 8 | 24.551 | 0,284 | 1,000 |
 
-**Seçim: k = 4.** k = 2 ve k = 3'te silhouette biraz daha yüksek, ancak 2–3 segment pazarlama için fazla kaba kalıyor. k = 4'te silhouette makul düzeyde, elbow eğrisi bu bölgede yatıklaşıyor ve her segment farklı bir aksiyona karşılık geliyor.
+**Seçim: k = 4.** Elbow eğrisi k = 3–4 civarında kırılıyor: k = 2'den 4'e inertia yarıya düşüyor, sonrasında her yeni küme çok az kazanç sağlıyor. Silhouette k = 2, 3 ve 5'te biraz daha yüksek, ancak 2–3 segment pazarlama için fazla kaba; k = 5'teki fark ise çok küçük (0,342'ye karşı 0,331) ve beşinci segment yeni bir iş aksiyonu getirmiyor. k = 4'te metrikler makul düzeyde ve her segment farklı bir aksiyona karşılık geliyor.
 
 ![Küme sayısı seçimi](results/figures/k_secimi.png)
 
@@ -90,9 +90,9 @@ Ortalama sepet, iade oranı ve kategori payları da denendi. Bu özellikler segm
 
 | Algoritma | Silhouette (↑) | Davies-Bouldin (↓) | Calinski-Harabasz (↑) |
 |---|---|---|---|
-| **K-Means** | **0,334** | **0,946** | **8.451** |
-| Gaussian Mixture | 0,122 | 1,752 | 3.417 |
-| Agglomerative | 0,279 | 1,035 | 6.979 |
+| **K-Means** | **0,331** | **0,952** | **8.280** |
+| Gaussian Mixture | 0,118 | 1,719 | 3.339 |
+| Agglomerative | 0,252 | 1,061 | 6.714 |
 
 **K-Means seçildi.** Üç ölçütün üçünde de en iyi sonucu verdi. Agglomerative ikinci, Gaussian Mixture açık ara son sırada. Ayrıca K-Means'in iki pratik üstünlüğü var:
 - Tüm veride hızlı çalışıyor. Agglomerative'in bellek ihtiyacı çok yüksek olduğu için yalnızca örneklemde çalıştırılabildi.
@@ -102,18 +102,18 @@ Ortalama sepet, iade oranı ve kategori payları da denendi. Bu özellikler segm
 
 | Segment | Müşteri | Pay | Ort. recency (gün) | Ort. alışveriş | Ort. harcama | Önerilen aksiyon |
 |---|---|---|---|---|---|---|
-| Sadık Yüksek Harcayanlar | 8.291 | %16,7 | 136 | 8,5 | 24.547 | Sadakat programı: VIP avantajları, erken erişim, ücretsiz kargo |
-| Düzenli Orta Segment | 18.689 | %37,6 | 183 | 5,7 | 15.663 | Çapraz satış: farklı kategorilerden kişiselleştirilmiş öneriler |
-| Düşük Harcamalı Müşteriler | 15.027 | %30,3 | 193 | 3,3 | 8.327 | Sepet büyütme: tamamlayıcı ürünler, tutar üzeri kampanyalar |
-| Uzun Süredir Pasif | 7.666 | %15,4 | 719 | 2,9 | 7.823 | Geri kazanım: kişiye özel kupon, "sizi özledik" e-postası |
+| Sadık Yüksek Harcayanlar | 8.230 | %16,6 | 136 | 8,5 | 24.581 | Sadakat programı: VIP avantajları, erken erişim, ücretsiz kargo |
+| Düzenli Orta Segment | 18.644 | %37,5 | 183 | 5,7 | 15.698 | Çapraz satış: farklı kategorilerden kişiselleştirilmiş öneriler |
+| Düşük Harcamalı Müşteriler | 15.122 | %30,4 | 193 | 3,4 | 8.353 | Sepet büyütme: tamamlayıcı ürünler, tutar üzeri kampanyalar |
+| Uzun Süredir Pasif | 7.677 | %15,5 | 718 | 2,9 | 7.824 | Geri kazanım: kişiye özel kupon, "sizi özledik" e-postası |
 
 ![Segmentler](results/figures/segmentler.png)
 
 ### Segmentler gerçekten ayrışıyor mu?
 
 Kümelemede doğru cevap olmadığı için başarıyı iki şekilde gösteriyoruz: yukarıdaki kümeleme metrikleri ve segment profilleri.
-Yukarıdaki tabloda "Uzun Süredir Pasif" segmenti ortalama ~720 gündür alışveriş yapmamışken diğer üç segment 135–195 gün aralığında;
-diğer üç segment de alışveriş sayısı (3,3 – 8,5) ve harcamada (8.300 – 24.500) belirgin biçimde ayrışıyor.
+Yukarıdaki tabloda "Uzun Süredir Pasif" segmenti ortalama ~718 gündür alışveriş yapmamışken diğer üç segment 135–195 gün aralığında;
+diğer üç segment de alışveriş sayısı (3,4 – 8,5) ve harcamada (8.350 – 24.580) belirgin biçimde ayrışıyor.
 Kutu grafiklerinde segmentlerin RFM dağılımları büyük ölçüde örtüşmüyor.
 
 ![Segment ayrışması](results/figures/segment_ayrisma.png)
@@ -125,8 +125,8 @@ Model, küçük değişikliklerde aynı segmentleri bulmalı. İki test yapıld�
 
 | Test | Ne yapıldı | Sonuç |
 |---|---|---|
-| Farklı başlangıç değerleri | Model 10 farklı `random_state` ile yeniden eğitildi | ARI ≈ 0,98–0,99 |
-| Farklı veri alt kümeleri | Model müşterilerin rastgele %80'iyle 10 kez yeniden eğitildi | ARI ≈ 0,96–0,99 |
+| Farklı başlangıç değerleri | Model 10 farklı `random_state` ile yeniden eğitildi | ARI ortalama 0,985 (en düşük 0,973, en yüksek 0,996) |
+| Farklı veri alt kümeleri | Model müşterilerin rastgele %80'iyle 10 kez yeniden eğitildi | ARI ortalama 0,987 (en düşük 0,972, en yüksek 0,995) |
 
 ARI değerlerinin 1'e çok yakın olması, segmentlerin tesadüfi olmadığını ve verideki yapıdan geldiğini gösteriyor.
 Ayrıntılı sonuçlar: `results/stability.csv`.
@@ -138,7 +138,7 @@ Ayrıntılı sonuçlar: `results/stability.csv`.
 - **Zamana bağlılık.** Recency, veri setinin son gününe (15 Eylül 2023) göre hesaplandı. Model bugün kullanılacaksa recency güncel tarihe göre yeniden hesaplanmalı ve model yeniden eğitilmeli.
 - **Sınırlı özellik seti.** Model yalnızca üç RFM özelliği kullanıyor. Ürün tercihleri, kanal veya kampanya tepkisi gibi bilgiler segmentleri zenginleştirebilir.
 - **Örneklem üzerinde ölçüm.** Silhouette ve karşılaştırma metrikleri hesaplama süresi nedeniyle 10.000 müşterilik rastgele bir örneklemde hesaplandı.
-- **Platforma bağlı küçük farklar.** K-Means farklı işlemcilerde (ör. Apple M2 ve Intel) çalıştırıldığında segment büyüklükleri birkaç on müşteri farklı çıkabilir. Bu karttaki sayılar repodaki `models/` ve `results/` çıktılarıyla aynıdır.
+- **Yeniden eğitimde küçük farklar.** Model yeniden eğitildiğinde ya da farklı bir işlemcide çalıştırıldığında, segment sınırına çok yakın müşterilerin küçük bir kısmı (yaklaşık %0,3) komşu segmente geçebilir. Kararlılık testi bu farkın sonuçları değiştirmediğini gösteriyor. Bu karttaki sayılar, dbt seed'i ve uygulama verisi repodaki `models/` ve `results/` çıktılarıyla birebir aynıdır.
 - **Nedensellik yok.** Önerilen aksiyonların etkisi test edilmedi. Uygulamaya almadan önce A/B testiyle ölçülmesi gerekir.
 
 ## 7. Etik ve KVKK
