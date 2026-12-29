@@ -4,7 +4,7 @@ Bu dosya projedeki tüm tabloların ve sütunların açıklamasını içerir. Pr
 
 Akış: ham tablolar (`raw_`) → staging (`stg_`) → mart tabloları (`fct_` / `dim_`) → dashboard
 
-Bölüm 2 akışı: `ml_customer_features` → segmentasyon modeli (`model/segmentation.ipynb`) → seed `customer_segments` → `fct_segment_summary` / `fct_segment_category` → dashboard Sayfa 4
+Bölüm 2 akışı: `ml_customer_features` → segmentasyon modeli (`notebook/03_model_egitimi.ipynb`) → seed `customer_segments` → `fct_segment_summary` / `fct_segment_category` → dashboard Sayfa 4
 
 ---
 
@@ -179,10 +179,10 @@ Segmentasyon modelinin çıktısı. Her satır bir müşteri (49.673 satır).
 
 | segment_id | segment_name | Müşteri sayısı |
 | :--- | :--- | :--- |
-| 0 | Sadık Yüksek Harcayanlar | 8.291 |
-| 1 | Düşük Harcamalı Müşteriler | 15.027 |
-| 2 | Uzun Süredir Pasif | 7.666 |
-| 3 | Düzenli Orta Segment | 18.689 |
+| 0 | Düşük Harcamalı Müşteriler | 15.122 |
+| 1 | Düzenli Orta Segment | 18.644 |
+| 2 | Uzun Süredir Pasif | 7.677 |
+| 3 | Sadık Yüksek Harcayanlar | 8.230 |
 
 ### 4.2 fct_segment_summary
 

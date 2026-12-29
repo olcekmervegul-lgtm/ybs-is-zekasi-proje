@@ -1,0 +1,109 @@
+{
+  "model_name": "ybs-musteri-segmentasyonu",
+  "model_type": "StandardScaler + KMeans (scikit-learn Pipeline)",
+  "description": "E-ticaret müşterilerini RFM özelliklerine göre 4 segmente ayıran kümeleme modeli.",
+  "features": [
+    "recency_days",
+    "frequency",
+    "monetary"
+  ],
+  "feature_descriptions": {
+    "recency_days": "Son alışverişten referans tarihine kadar geçen gün",
+    "frequency": "Toplam alışveriş sayısı",
+    "monetary": "Toplam harcama tutarı"
+  },
+  "recency_reference_date": "2023-09-15",
+  "scaler": {
+    "type": "StandardScaler",
+    "mean": {
+      "recency_days": 260.907213,
+      "frequency": 5.032915,
+      "monetary": 13716.559962
+    },
+    "scale": {
+      "recency_days": 246.021218,
+      "frequency": 2.206405,
+      "monetary": 6840.139705
+    }
+  },
+  "kmeans": {
+    "n_clusters": 4,
+    "n_init": 10,
+    "random_state": 42,
+    "algorithm": "lloyd",
+    "cluster_centers_scaled": [
+      [
+        -0.279221,
+        -0.760834,
+        -0.78316
+      ],
+      [
+        -0.314718,
+        0.323225,
+        0.290854
+      ],
+      [
+        1.857303,
+        -0.948894,
+        -0.861535
+      ],
+      [
+        -0.510219,
+        1.55635,
+        1.589078
+      ]
+    ],
+    "cluster_centers_original": {
+      "Düşük Harcamalı Müşteriler": {
+        "recency_days": 192.21,
+        "frequency": 3.35,
+        "monetary": 8359.64
+      },
+      "Düzenli Orta Segment": {
+        "recency_days": 183.48,
+        "frequency": 5.75,
+        "monetary": 15706.04
+      },
+      "Uzun Süredir Pasif": {
+        "recency_days": 717.84,
+        "frequency": 2.94,
+        "monetary": 7823.54
+      },
+      "Sadık Yüksek Harcayanlar": {
+        "recency_days": 135.38,
+        "frequency": 8.47,
+        "monetary": 24586.07
+      }
+    }
+  },
+  "segment_names": {
+    "0": "Düşük Harcamalı Müşteriler",
+    "1": "Düzenli Orta Segment",
+    "2": "Uzun Süredir Pasif",
+    "3": "Sadık Yüksek Harcayanlar"
+  },
+  "segment_actions": {
+    "Uzun Süredir Pasif": "Geri kazanım kampanyası: kişiye özel indirim kuponu ve 'sizi özledik' e-postası.",
+    "Sadık Yüksek Harcayanlar": "Sadakat programı: VIP avantajları, erken erişim ve ücretsiz kargo ile elde tutma.",
+    "Düşük Harcamalı Müşteriler": "Sepet büyütme: tamamlayıcı ürün önerileri ve belirli tutar üzeri kampanyalar.",
+    "Düzenli Orta Segment": "Çapraz satış: farklı kategorilerden kişiselleştirilmiş öneriler ile üst segmente taşıma."
+  },
+  "metrics": {
+    "silhouette": 0.331,
+    "davies_bouldin": 0.952,
+    "calinski_harabasz": 8280,
+    "inertia": 42453
+  },
+  "stability_ari_mean": 0.986,
+  "training_data": {
+    "source": "dbt mart tablosu ml_customer_features",
+    "n_customers": 49673
+  },
+  "versions": {
+    "python": "3.12.16",
+    "scikit-learn": "1.10.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2"
+  },
+  "created": "2026-12-29"
+}

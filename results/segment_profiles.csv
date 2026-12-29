@@ -1,0 +1,5 @@
+segment_id,segment_name,musteri_sayisi,ort_recency_gun,ort_frequency,ort_monetary,ort_sepet,ort_iade_orani,musteri_payi_%,onerilen_aksiyon
+3,Sadık Yüksek Harcayanlar,8230,135.6,8.5,24580.9,2937.2,0.4,16.6,"Sadakat programı: VIP avantajları, erken erişim ve ücretsiz kargo ile elde tutma."
+1,Düzenli Orta Segment,18644,183.2,5.7,15697.7,2787.0,0.4,37.5,Çapraz satış: farklı kategorilerden kişiselleştirilmiş öneriler ile üst segmente taşıma.
+0,Düşük Harcamalı Müşteriler,15122,192.7,3.4,8352.6,2553.5,0.4,30.4,Sepet büyütme: tamamlayıcı ürün önerileri ve belirli tutar üzeri kampanyalar.
+2,Uzun Süredir Pasif,7677,718.4,2.9,7824.2,2682.3,0.4,15.5,Geri kazanım kampanyası: kişiye özel indirim kuponu ve 'sizi özledik' e-postası.

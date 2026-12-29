@@ -18,7 +18,7 @@ flowchart LR
     C --> H[fct_customer_summary]
     G --> M[ml_customer_features]
     F --> M
-    M --> N{{Segmentasyon modeli<br/>model/segmentation.ipynb}}
+    M --> N{{Segmentasyon modeli<br/>notebook/03_model_egitimi.ipynb}}
     N --> S[(customer_segments<br/>seed)]
     S --> T[fct_segment_summary]
     M --> T
@@ -54,7 +54,7 @@ Projede 9 model, 1 seed ve 33 veri testi vardır, testlerin hepsi geçer.
 | marts | `dim_customers` | Her satır bir müşteri. RFM metrikleri, ortalama enflasyon maruziyeti ve churn bilgisi |
 | marts | `fct_customer_summary` | Müşteri başına sipariş sayısı, toplam harcama ve ortalama sepet |
 | marts | `ml_customer_features` | Bölüm 2. Segmentasyon modeli için müşteri düzeyinde özellik tablosu: RFM, ortalama sepet, iade oranı, kategori payları |
-| seed | `customer_segments` | Bölüm 2. Segmentasyon modelinin çıktısı (`model/customer_segments.csv`): her müşterinin segmenti |
+| seed | `customer_segments` | Bölüm 2. Segmentasyon modelinin çıktısı (`results/customer_segments.csv`): her müşterinin segmenti |
 | marts | `fct_segment_summary` | Bölüm 2. Segment başına müşteri sayısı, ortalama RFM, toplam harcama ve gelir payı, churn oranı |
 | marts | `fct_segment_category` | Bölüm 2. Segment ve ürün kategorisi kırılımı: alışveriş sayısı, tutar, segment içindeki pay |
 

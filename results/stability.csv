@@ -1,0 +1,21 @@
+test,deneme,ari
+Farklı başlangıç (random_state),0,0.9958
+Farklı başlangıç (random_state),1,0.9734
+Farklı başlangıç (random_state),2,0.9883
+Farklı başlangıç (random_state),3,0.9864
+Farklı başlangıç (random_state),4,0.9906
+Farklı başlangıç (random_state),5,0.9782
+Farklı başlangıç (random_state),6,0.9846
+Farklı başlangıç (random_state),7,0.9886
+Farklı başlangıç (random_state),8,0.991
+Farklı başlangıç (random_state),9,0.978
+Verinin %80'i (alt örneklem),0,0.9947
+Verinin %80'i (alt örneklem),1,0.9926
+Verinin %80'i (alt örneklem),2,0.9887
+Verinin %80'i (alt örneklem),3,0.9774
+Verinin %80'i (alt örneklem),4,0.9946
+Verinin %80'i (alt örneklem),5,0.9859
+Verinin %80'i (alt örneklem),6,0.9718
+Verinin %80'i (alt örneklem),7,0.9883
+Verinin %80'i (alt örneklem),8,0.9866
+Verinin %80'i (alt örneklem),9,0.9942
