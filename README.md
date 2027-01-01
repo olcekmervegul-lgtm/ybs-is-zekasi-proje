@@ -18,11 +18,14 @@ Bu proje bir e-ticaret şirketinin müşteri alışveriş geçmişini FRED enfla
 |---|---|
 | **Dashboard (Looker Studio)** | [Raporu aç](https://datastudio.google.com/reporting/6a04596f-32f7-4332-a4a5-c3d2792313ce) |
 | **Canlı uygulama (Streamlit)** | [ybs-musteri-segmentasyonu.streamlit.app](https://ybs-musteri-segmentasyonu.streamlit.app) |
+| **Model (Hugging Face)** | [aynurcakiroglu/ybs-musteri-segmentasyonu](https://huggingface.co/aynurcakiroglu/ybs-musteri-segmentasyonu) |
 | **Model kartı** | [MODEL_CARD.md](MODEL_CARD.md) |
 | **Veri sözlüğü** | [nova_dbt/VERI_SOZLUGU.md](nova_dbt/VERI_SOZLUGU.md) |
 | **dbt dokümantasyonu** | [docs/dbt_docs.html](docs/dbt_docs.html) |
 
 > Dashboard'u açmak için Google hesabıyla giriş yapmak gerekebilir.
+
+> **Uygulama açılmazsa:** Streamlit Cloud, birkaç gün ziyaret edilmeyen uygulamaları uyku moduna alır. Sayfada *"This app has gone to sleep"* yazısı görünürse **Yes, get this app back up!** düğmesine basıp 1–2 dakika bekleyin. Uygulama kendiliğinden yeniden açılır.
 
 ## İş problemi
 
@@ -74,6 +77,7 @@ flowchart LR
 │   ├── models/staging/        # temizleme modelleri (stg_)
 │   ├── models/marts/          # analiz tabloları (fct_, dim_, ml_) ve testler
 │   ├── seeds/                 # segmentasyon modelinin çıktısı (customer_segments)
+│   ├── tests/                 # iş kuralı testleri (SQL)
 │   ├── VERI_SOZLUGU.md        # veri sözlüğü
 │   └── README.md              # dbt projesinin ayrıntılı açıklaması
 ├── models/                    # Bölüm 2: eğitilmiş model
@@ -87,6 +91,10 @@ flowchart LR
 │   ├── stability.csv          # kararlılık testi
 │   └── figures/               # grafikler
 ├── app/                       # Streamlit uygulaması (Bölüm 2)
+├── tests/
+│   └── test_model.py          # modelin otomatik testleri (pytest)
+├── huggingface/
+│   └── README.md              # Hugging Face model sayfasının açıklaması
 ├── notebook/
 │   ├── analiz.ipynb                    # Bölüm 1 analiz notebook'u
 │   ├── 02_segmentasyon_analizi.ipynb   # Bölüm 2: churn denemesi, k seçimi, algoritma karşılaştırması
@@ -102,15 +110,15 @@ flowchart LR
 
 ## Nasıl çalıştırılır
 
-Gereken paketler: `dbt-duckdb`, `duckdb`, `pandas`, `scikit-learn`, `matplotlib`, `seaborn`, `joblib`, `ipykernel`, `streamlit`, `altair`. Python 3.11 veya daha yeni bir sürüm önerilir.
+Gereken paketler: `dbt-duckdb`, `duckdb`, `pandas`, `scikit-learn`, `matplotlib`, `seaborn`, `joblib`, `ipykernel`, `streamlit`, `altair`, `pytest`. Python 3.11 veya daha yeni bir sürüm önerilir.
 
 ```bash
-pip install dbt-duckdb duckdb pandas scikit-learn matplotlib seaborn joblib ipykernel streamlit altair
+pip install dbt-duckdb duckdb pandas scikit-learn matplotlib seaborn joblib ipykernel streamlit altair pytest
 
 # 1. Ham CSV dosyalarını DuckDB'ye yükle (repo ana klasöründen)
 python scripts/init_duckdb.py
 
-# 2. dbt: segment seed'ini yükle, modelleri çalıştır ve test et
+# 2. dbt: segment seed'ini yükle, modelleri çalıştır ve test et (39 test)
 cd nova_dbt
 dbt seed
 dbt run
@@ -122,12 +130,12 @@ dbt docs serve
 cd ..
 ```
 
-4. Segmentasyon modelini yeniden eğitmek için sırayla `notebook/02_segmentasyon_analizi.ipynb` ve `notebook/03_model_egitimi.ipynb` notebook'larını çalıştırın. Ardından `python scripts/model_yukle_test.py` ile modeli ve ayarlar dosyasını sıfırdan yükleyip test edin.
+4. Segmentasyon modelini yeniden eğitmek için sırayla `notebook/02_segmentasyon_analizi.ipynb` ve `notebook/03_model_egitimi.ipynb` notebook'larını çalıştırın. Ardından `python scripts/model_yukle_test.py` ile modeli ve ayarlar dosyasını sıfırdan yükleyip test edin. Modelin otomatik testleri için repo ana klasöründe `pytest -v` komutunu çalıştırın (19 test).
 5. Streamlit uygulamasını yerelde çalıştırmak için önce `python scripts/export_app_data.py` ile uygulamanın veri dosyalarını üretin, sonra `streamlit run app/app.py` komutunu çalıştırın. Uygulama tarayıcıda `http://localhost:8501` adresinde açılır. Canlı sürüm: https://ybs-musteri-segmentasyonu.streamlit.app
 
 ## dbt projesi
 
-Projede **9 model, 1 seed ve 33 veri testi** vardır, testlerin hepsi geçer.
+Projede **9 model, 1 seed ve 39 veri testi** (33 sütun testi + 6 iş kuralı testi) vardır, testlerin hepsi geçer.
 
 | Katman | Model | Ne yapar |
 |---|---|---|
@@ -150,6 +158,34 @@ Temel hazırlık kararları:
 - Enflasyon günlük olduğundan, alışverişlerle birleştirilmeden önce aylık ortalamaya çevrildi.
 - Churn bilgisi kaynakta müşteri düzeyindedir, yani bir müşterinin tüm alışverişlerinde aynı değeri taşır. Bu yüzden churn oranı farklı müşteri sayısı üzerinden hesaplanır.
 - **KVKK:** Müşteri adı staging katmanında çıkarıldı. Sonraki tablolarda müşteriler yalnızca anonim `customer_id` ile temsil edilir.
+
+## Testler
+
+Projede iki tür otomatik test vardır. Hepsi geçer.
+
+**1. dbt veri testleri (39 test).** `dbt test` ile çalışır.
+- **Sütun testleri (33):** anahtarların tekil ve dolu olması, tablolar arası ilişkiler, izin verilen değerler.
+- **İş kuralı testleri (6):** verinin iş açısından anlamlı olup olmadığını kontrol eder. Her biri `nova_dbt/tests/` klasöründe bir SQL dosyasıdır.
+
+| İş kuralı | Test dosyası |
+|---|---|
+| Harcama tutarı negatif olamaz | `assert_harcama_negatif_degil.sql` |
+| Her müşteri en az 1 alışveriş yapmış olmalı | `assert_frequency_en_az_1.sql` |
+| İade oranı 0 ile 1 arasında olmalı | `assert_iade_orani_0_ile_1_arasinda.sql` |
+| Bir müşterinin kategori payları toplamı 1 olmalı | `assert_kategori_paylari_toplami_1.sql` |
+| Segment payları (müşteri, gelir, kategori) toplamı %100 olmalı | `assert_segment_paylari_toplami_100.sql` |
+| Alışveriş tarihi 1 Ocak 2020 – 15 Eylül 2023 arasında olmalı | `assert_alisveris_tarihi_aralikta.sql` |
+
+**2. Model testleri (19 test).** `pytest -v` ile çalışır, `tests/test_model.py` dosyasındadır. Kontrol edilenler:
+- Model ve ayarlar dosyası açılıyor, içerikleri eksiksiz ve birbiriyle tutarlı.
+- Model 3 sütunu doğru sırayla bekliyor ve her zaman 4 segmentten birini veriyor.
+- Dört örnek müşteri beklenen segmente düşüyor.
+- Uç değerlerde (0 gün, çok yüksek harcama) ve 1.000 rastgele müşteride hata vermiyor.
+- Aynı müşteri için her seferinde aynı sonucu veriyor, eksik sütun verilirse hata veriyor.
+- Uygulamadaki 3.000 müşterilik örneklemde model, kayıtlı segmentlerle %100 aynı sonucu veriyor.
+- Uygulamanın kullandığı segment özetinde paylar toplamı %100.
+
+Ayrıca `python scripts/model_yukle_test.py` modeli sıfırdan yükleyip 14 kontrol yapar.
 
 Model, sütun ve test ayrıntıları [dbt README](nova_dbt/README.md) ve [veri sözlüğü](nova_dbt/VERI_SOZLUGU.md) dosyalarındadır.
 
@@ -208,7 +244,18 @@ Göstergeler dbt tablolarıyla doğrulanmıştır.
 | Düşük Harcamalı Müşteriler | %30,4 | Az alışveriş yapar, az harcar | Sepet büyütme: tamamlayıcı ürünler, tutar üzeri kampanyalar |
 | Uzun Süredir Pasif | %15,5 | Ortalama yaklaşık 2 yıldır alışveriş yapmamış | Geri kazanım: kişiye özel kupon, "sizi özledik" e-postası |
 
-Metrikler, k seçimi, sınırlılıklar ve etik değerlendirme [MODEL_CARD.md](MODEL_CARD.md) dosyasındadır.
+Metrikler, k seçimi, sınırlılıklar ve etik değerlendirme [MODEL_CARD.md](MODEL_CARD.md) dosyasındadır. Modelin başarısı (metrikler, elbow grafiği, algoritma karşılaştırması, segmentlerin ayrışması, kararlılık testi) canlı uygulamanın **📈 Model Başarısı** sekmesinde grafiklerle gösterilir.
+
+Eğitilmiş model ve ayarlar dosyası **Hugging Face**'te yayımlanmıştır: [aynurcakiroglu/ybs-musteri-segmentasyonu](https://huggingface.co/aynurcakiroglu/ybs-musteri-segmentasyonu). Model oradan şöyle indirilip kullanılabilir:
+
+```python
+import joblib, pandas as pd
+from huggingface_hub import hf_hub_download
+
+bundle = joblib.load(hf_hub_download("aynurcakiroglu/ybs-musteri-segmentasyonu", "segment_model.joblib"))
+musteri = pd.DataFrame([{"recency_days": 30, "frequency": 9, "monetary": 25000}])
+print(bundle["segment_names"][int(bundle["pipeline"].predict(musteri[bundle["features"]])[0])])
+```
 
 ## Bulgular
 
@@ -236,13 +283,44 @@ Metrikler, k seçimi, sınırlılıklar ve etik değerlendirme [MODEL_CARD.md](M
 - Boş `Returns` değerleri "iade edilmedi" sayıldığından iade oranı olduğundan düşük kalmış olabilir.
 - Dashboard, Looker Studio'ya yüklenen CSV dosyalarından beslenir. Veri yenilenirse dosyaların yeniden yüklenmesi gerekir.
 
-## Ekip
+## Ekip: kim ne yaptı?
 
-Her üye kendi kısmını kendi GitHub hesabından commit etmiştir. Katkı geçmişi repoda görülebilir.
+Her üye kendi kısmını kendi GitHub hesabından commit etmiştir. Katkı geçmişi repodaki commit ve pull request kayıtlarında görülebilir.
 
 | Üye | Bölüm 1 | Bölüm 2 |
 |---|---|---|
-| Mervegül Ölçek | DuckDB altyapısı, dbt projesinin kurulumu, analiz notebook | Streamlit uygulaması, dashboard entegrasyonu, canlıya alma |
-| Aynur Çakıroğlu | Staging modelleri, veri temizleme, analiz notebook | `ml_customer_features`, KVKK düzenlemesi, segment seed'i ve özet modelleri, dbt testleri, README |
-| Ayşegül Esma Demircan | Mart modelleri, dbt testleri, dbt dokümantasyonu, veri sözlüğü | Dashboard segment sayfası, veri sözlüğü güncellemesi, dbt docs |
-| Esma Handan Tamer | Looker Studio dashboard, README dosyaları | Segmentasyon modeli, algoritma karşılaştırması, model kartı |
+| Mervegül Ölçek | DuckDB altyapısı, dbt projesinin kurulumu, analiz notebook | Streamlit uygulaması, dashboard entegrasyonu, canlıya alma, Model Başarısı sekmesi ve arayüz tasarımı |
+| Aynur Çakıroğlu | Staging modelleri, veri temizleme, analiz notebook | `ml_customer_features`, KVKK düzenlemesi, segment seed'i ve özet modelleri, dbt iş kuralı testleri, model testleri, Hugging Face, README |
+| Ayşegül Esma Demircan | Mart modelleri, dbt testleri, dbt dokümantasyonu, veri sözlüğü | Dashboard segment sayfası, veri sözlüğü güncellemesi, dbt docs, proje raporu |
+| Esma Handan Tamer | Looker Studio dashboard, README dosyaları | Segmentasyon modeli, algoritma karşılaştırması, eğitim notebook'u, ayarlar dosyası, kararlılık testi, model kartı |
+
+### Ayrıntılı görev dağılımı
+
+**Mervegül Ölçek**
+- Projenin DuckDB altyapısını kurdu: ham CSV dosyalarını veritabanına yükleyen `scripts/init_duckdb.py`.
+- dbt projesini (`nova_dbt`) başlattı ve bağlantı ayarlarını yaptı.
+- Streamlit uygulamasını (`app/app.py`) geliştirdi: segment tahmini ekranı, segment profilleri, Looker Studio raporunun uygulamaya gömülmesi.
+- Uygulamayı Streamlit Cloud'da canlıya aldı.
+- Hocanın geri bildiriminden sonra **📈 Model Başarısı** sekmesini ekledi (metrikler, elbow grafiği, algoritma karşılaştırması, segment ayrışması, kararlılık), uygulamaya özel tema ve yeni segment grafikleri (halka grafik, segment haritası) ekledi.
+
+**Aynur Çakıroğlu**
+- Staging modellerini yazdı ve veri temizleme kararlarını uyguladı (sütun adları, veri türleri, boş iade değerleri).
+- Bölüm 2 için modele girecek özellik tablosu `ml_customer_features`'ı hazırladı.
+- KVKK düzenlemesi: müşteri adını staging katmanında çıkardı.
+- Segmentasyon sonuçlarını dbt'ye seed (`customer_segments`) olarak ekledi, dashboard'u besleyen `fct_segment_summary` ve `fct_segment_category` modellerini yazdı.
+- Hocanın geri bildiriminden sonra 6 **dbt iş kuralı testi** (`nova_dbt/tests/`) ve 19 **model testi** (`tests/test_model.py`) yazdı.
+- Modeli ve ayarlar dosyasını **Hugging Face**'e yükledi ve model sayfasını hazırladı.
+- Bölüm 2 için README güncellemelerini yaptı ve "Kim ne yaptı" bölümünü yazdı.
+
+**Ayşegül Esma Demircan**
+- Mart modellerini (`fct_customer_churn`, `dim_customers`, `fct_customer_summary`) ve sütun testlerini yazdı.
+- Veri sözlüğünü (`nova_dbt/VERI_SOZLUGU.md`) ve dbt dokümantasyonunu (`docs/dbt_docs.html`) hazırladı.
+- Looker Studio raporuna Bölüm 2'nin segment sayfasını ekledi.
+- Proje raporunu (`docs/`) hazırladı, veri sözlüğünün test bölümünü ve dbt dokümantasyonunu güncelledi.
+
+**Esma Handan Tamer**
+- Bölüm 1'de Looker Studio dashboard'unu (müşteri ve churn, enflasyon, satın alma davranışı sayfaları) ve README dosyalarını hazırladı.
+- Churn tahmin denemesini yaptı ve segmentasyona geçiş kararını belgeledi.
+- RFM özellikleriyle K-Means segmentasyon modelini geliştirdi, k seçimini (elbow, silhouette) ve üç algoritmanın karşılaştırmasını yaptı.
+- Hocanın geri bildiriminden sonra eğitimi ayrı bir notebook'a (`notebook/03_model_egitimi.ipynb`) taşıdı; modeli `models/` klasörüne, sonuçları `results/` klasörüne ayırdı; ayarlar dosyası (`model_config.json`), kararlılık testi ve model yükleme testi (`scripts/model_yukle_test.py`) ekledi.
+- Model kartını (`MODEL_CARD.md`) yazdı ve güncelledi.

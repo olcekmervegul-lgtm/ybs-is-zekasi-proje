@@ -43,7 +43,7 @@ Ham dosyalar `scripts/init_duckdb.py` ile `raw_ecom_churn` ve `raw_inflation` ta
 
 ## Model katmanları
 
-Projede 9 model, 1 seed ve 33 veri testi vardır, testlerin hepsi geçer.
+Projede 9 model, 1 seed ve 39 veri testi (33 sütun testi + 6 iş kuralı testi) vardır, testlerin hepsi geçer.
 
 | Katman | Model | Ne yapar |
 |---|---|---|
@@ -95,7 +95,11 @@ Satır sayısı: 250.000 alışverişin hiçbiri çıkarılmadı. Müşteri say�
 
 ## Testler
 
-`dbt test` ile çalışır, projede toplam **33 test** vardır ve hepsi geçer.
+`dbt test` ile çalışır, projede toplam **39 test** vardır ve hepsi geçer. `dbt build` modelleri, seed'i ve testleri birlikte çalıştırır (PASS=49).
+
+### Sütun testleri (33 test)
+
+Bu testler `models/marts/schema.yml` ve `seeds/schema.yml` dosyalarında tanımlıdır.
 
 | Model | Sütun | Test | Amaç |
 |---|---|---|---|
@@ -115,6 +119,21 @@ Satır sayısı: 250.000 alışverişin hiçbiri çıkarılmadı. Müşteri say�
 | `fct_segment_summary` | `segment_id`, `segment_name` | unique, not_null | Her segmentin tek satırda olması |
 | `fct_segment_summary` | `customer_count` | not_null | Müşteri sayısının eksik olmaması |
 | `fct_segment_category` | `segment_name`, `product_category` | not_null | Segment ve kategori adının eksik olmaması |
+
+### İş kuralı testleri (6 test)
+
+Sütun testleri bir değerin boş veya tekil olup olmadığına bakar. İş kuralı testleri ise verinin iş açısından anlamlı olup olmadığını kontrol eder. Her test `tests/` klasöründe bir SQL dosyasıdır. Sorgu kuralı bozan satırları döndürür; sonuç boşsa test geçer.
+
+| Test dosyası | Kural | Kontrol edilen tablo |
+|---|---|---|
+| `assert_harcama_negatif_degil.sql` | Harcama tutarı negatif olamaz | `fct_customer_churn`, `ml_customer_features` |
+| `assert_frequency_en_az_1.sql` | Her müşteri en az 1 alışveriş yapmış olmalı | `ml_customer_features` |
+| `assert_iade_orani_0_ile_1_arasinda.sql` | İade oranı 0 ile 1 arasında olmalı | `ml_customer_features` |
+| `assert_kategori_paylari_toplami_1.sql` | Bir müşterinin 4 kategorideki payları toplamı 1 olmalı (±0,01) | `ml_customer_features` |
+| `assert_segment_paylari_toplami_100.sql` | Segmentlerin müşteri ve gelir payları toplamı %100 olmalı; her segmentte kategori payları toplamı %100 olmalı (±0,5) | `fct_segment_summary`, `fct_segment_category` |
+| `assert_alisveris_tarihi_aralikta.sql` | Alışveriş tarihi 1 Ocak 2020 – 15 Eylül 2023 arasında olmalı; son alışverişten geçen gün negatif olamaz | `fct_customer_churn`, `ml_customer_features` |
+
+Yalnızca iş kuralı testlerini çalıştırmak için: `dbt test --select "test_type:singular"`
 
 ## Belgeler
 
@@ -195,5 +214,5 @@ Bağlantıyı bilen herkes raporu görüntüleyebilir. CSV yüklenerek oluşturu
 - `Total Purchase Amount`, `Product Price × Quantity` ile eşleşmez. Tutar kaynakta verildiği gibi kullanıldı.
 - 47.596 alışverişin iade bilgisi boştur ve iade edilmedi sayıldı, gerçek iade oranı daha yüksek olabilir.
 - Eylül 2023 yarım aydır.
-- Staging modelleri (`stg_ecom_customers`, `stg_daily_inflation`, `stg_ecom_orders`) için ayrı sütun testi yoktur. Testler mart tablolarında ve seed'de tanımlıdır.
+- Staging modelleri (`stg_ecom_customers`, `stg_daily_inflation`, `stg_ecom_orders`) için ayrı sütun testi yoktur. Sütun testleri mart tablolarında ve seed'de tanımlıdır.
 - `dbt_project.yml` içinde şablondan kalan `example` ayarı vardır, projeye etkisi yoktur.

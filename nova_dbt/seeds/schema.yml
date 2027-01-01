@@ -2,7 +2,7 @@ version: 2
 
 seeds:
   - name: customer_segments
-    description: "Segmentasyon modelinin (model/segmentation.ipynb) çıktısı. Her satır bir müşteri ve atandığı segment."
+    description: "Segmentasyon modelinin (notebook/03_model_egitimi.ipynb) çıktısı. Her satır bir müşteri ve atandığı segment."
     config:
       column_types:
         customer_id: integer
